@@ -1,0 +1,1192 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Guitarra Fácil — Afinador y Metrónomo</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+<style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #273549;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 480px;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      padding: 14px 16px 84px;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    header h1 {
+      font-size: 1.15rem;
+      margin: 0;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .badge {
+      font-size: 0.72rem;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    .panel {
+      display: none;
+      flex-direction: column;
+      gap: 14px;
+      animation: fadeIn 0.2s ease;
+    }
+
+    .panel.active {
+      display: flex;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+    }
+
+    /* Controls row */
+    .row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    select {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      flex: 1;
+      outline: none;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.1s, opacity 0.15s, background 0.2s;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #082f49;
+    }
+
+    .btn-mic-on {
+      background: var(--red);
+      color: white;
+    }
+
+    .btn-secondary {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-secondary.active-toggle {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: rgba(56, 189, 248, 0.12);
+    }
+
+    .tuning-desc {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 8px;
+      line-height: 1.35;
+    }
+
+    /* Tuner Display */
+    .tuner-display {
+      text-align: center;
+      padding: 20px 16px;
+      position: relative;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .tuner-display.in-tune {
+      border-color: var(--green);
+      box-shadow: 0 0 24px rgba(16, 185, 129, 0.18);
+    }
+
+    .string-tag {
+      font-size: 0.85rem;
+      color: var(--accent);
+      font-weight: 600;
+      margin-bottom: 4px;
+      min-height: 20px;
+    }
+
+    .note-hero {
+      display: flex;
+      align-items: baseline;
+      justify-content: center;
+      gap: 10px;
+      margin: 4px 0;
+    }
+
+    .note-letter {
+      font-size: 4.4rem;
+      font-weight: 800;
+      line-height: 1;
+      letter-spacing: -2px;
+      transition: color 0.15s;
+    }
+
+    .note-spanish {
+      font-size: 1.9rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .note-edu-tip {
+      display: inline-block;
+      margin-top: 4px;
+      font-size: 0.82rem;
+      background: rgba(255, 255, 255, 0.06);
+      padding: 4px 12px;
+      border-radius: 999px;
+      color: #cbd5e1;
+    }
+
+    /* Meter Bar */
+    .meter-wrap {
+      margin: 22px 6px 12px;
+    }
+
+    .meter-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .meter-track {
+      position: relative;
+      height: 14px;
+      background: var(--surface-2);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .meter-sweetspot {
+      position: absolute;
+      left: 44%;
+      width: 12%;
+      top: 0;
+      bottom: 0;
+      background: rgba(16, 185, 129, 0.25);
+      border-left: 1px solid rgba(16, 185, 129, 0.5);
+      border-right: 1px solid rgba(16, 185, 129, 0.5);
+    }
+
+    .meter-needle {
+      position: absolute;
+      top: 1px;
+      bottom: 1px;
+      width: 10px;
+      margin-left: -5px;
+      left: 50%;
+      background: var(--muted);
+      border-radius: 999px;
+      transition: left 0.08s ease-out, background 0.15s;
+    }
+
+    .tune-instruction {
+      font-size: 1rem;
+      font-weight: 700;
+      margin-top: 10px;
+      min-height: 24px;
+    }
+
+    .tune-sub {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 4px;
+      min-height: 18px;
+    }
+
+    /* Strings Grid */
+    .strings-title {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .strings-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .string-btn {
+      background: var(--surface-2);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 6px;
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      transition: all 0.15s;
+    }
+
+    .string-btn:active {
+      transform: scale(0.96);
+    }
+
+    .string-btn.selected {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.14);
+    }
+
+    .string-btn.tuned {
+      border-color: var(--green);
+      background: rgba(16, 185, 129, 0.15);
+    }
+
+    .s-num {
+      font-size: 0.7rem;
+      color: var(--muted);
+    }
+
+    .s-note {
+      font-size: 1.25rem;
+      font-weight: 800;
+    }
+
+    .s-es {
+      font-size: 0.78rem;
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    /* Educational Cheat Sheet */
+    .cheat-toggle {
+      width: 100%;
+      background: transparent;
+      border: none;
+      color: var(--text);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.92rem;
+      font-weight: 700;
+      padding: 0;
+      cursor: pointer;
+    }
+
+    .cheat-body {
+      display: none;
+      margin-top: 12px;
+      font-size: 0.84rem;
+      color: #cbd5e1;
+      line-height: 1.5;
+    }
+
+    .cheat-body.open {
+      display: block;
+    }
+
+    .note-pills {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+      margin: 10px 0;
+      text-align: center;
+    }
+
+    .note-pill {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 2px;
+    }
+
+    .note-pill strong {
+      display: block;
+      font-size: 0.95rem;
+      color: var(--accent);
+    }
+
+    .note-pill span {
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+
+    /* Metronome */
+    .bpm-box {
+      text-align: center;
+      padding: 10px 0;
+    }
+
+    .bpm-number {
+      font-size: 4.2rem;
+      font-weight: 800;
+      line-height: 1;
+    }
+
+    .bpm-label {
+      font-size: 0.9rem;
+      color: var(--accent);
+      font-weight: 700;
+      margin-top: 4px;
+    }
+
+    .bpm-adjust {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin: 16px 0 12px;
+    }
+
+    .bpm-adjust .btn {
+      min-width: 52px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      height: 8px;
+      cursor: pointer;
+    }
+
+    .beats-visual {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      margin: 22px 0;
+      min-height: 32px;
+    }
+
+    .beat-dot {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--surface-2);
+      border: 2px solid var(--border);
+      transition: transform 0.06s, background 0.06s;
+    }
+
+    .beat-dot.active-1 {
+      background: var(--amber);
+      border-color: var(--amber);
+      transform: scale(1.25);
+      box-shadow: 0 0 16px rgba(245, 158, 11, 0.5);
+    }
+
+    .beat-dot.active-n {
+      background: var(--accent);
+      border-color: var(--accent);
+      transform: scale(1.15);
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.45);
+    }
+
+    /* Bottom Navigation */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 480px;
+      background: rgba(15, 23, 42, 0.94);
+      backdrop-filter: blur(10px);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      padding: 8px 16px 12px;
+      gap: 10px;
+    }
+
+    .nav-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 0.9rem;
+      font-weight: 700;
+      padding: 10px;
+      border-radius: 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .nav-btn.active {
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--accent);
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <h1>🎸 Guitarra Fácil</h1>
+      <span class="badge">Aprende afinando</span>
+    </header>
+
+    <!-- PANEL AFINADOR -->
+    <section id="panel-tuner" class="panel active">
+      <div class="card">
+        <div class="row">
+          <select id="tuningSelect" aria-label="Seleccionar afinación">
+            <option value="standard">Estándar (E A D G B E)</option>
+            <option value="dropD">Drop D (D A D G B E)</option>
+            <option value="halfDown">Medio tono abajo (Eb Ab...)</option>
+          </select>
+          <button id="micBtn" class="btn btn-primary">🎙️ Activar Mic</button>
+        </div>
+        <div id="tuningDesc" class="tuning-desc"></div>
+      </div>
+
+      <div id="tunerCard" class="card tuner-display">
+        <div id="stringTag" class="string-tag">Pulsa "Activar Mic" o toca una cuerda abajo</div>
+        <div class="note-hero">
+          <span id="noteLetter" class="note-letter">—</span>
+          <span id="noteSpanish" class="note-spanish"></span>
+        </div>
+        <div id="noteEduTip" class="note-edu-tip">Aprenderás cada nota automáticamente</div>
+
+        <div class="meter-wrap">
+          <div class="meter-labels">
+            <span>Grave (apretar)</span>
+            <span>Exacto</span>
+            <span>Aguda (aflojar)</span>
+          </div>
+          <div class="meter-track">
+            <div class="meter-sweetspot"></div>
+            <div id="meterNeedle" class="meter-needle"></div>
+          </div>
+        </div>
+
+        <div id="tuneInstruction" class="tune-instruction">Esperando sonido...</div>
+        <div id="tuneSub" class="tune-sub"></div>
+      </div>
+
+      <div class="card">
+        <div class="strings-title">
+          <span>Toca una cuerda para oír su tono guía:</span>
+          <button id="modeBtn" class="btn btn-secondary" style="padding: 5px 10px; font-size: 0.76rem;">
+            Modo: Auto
+          </button>
+        </div>
+        <div id="stringsGrid" class="strings-grid"></div>
+      </div>
+
+      <div class="card">
+        <button id="cheatToggle" class="cheat-toggle">
+          <span>💡 ¿Qué significan las letras C, D, E, F, G, A, B?</span>
+          <span id="cheatArrow">▼</span>
+        </button>
+        <div id="cheatBody" class="cheat-body">
+          Es el <strong>cifrado americano</strong> (usado en casi todos los afinadores y partituras modernas):
+          <div class="note-pills">
+            <div class="note-pill"><strong>A</strong><span>La</span></div>
+            <div class="note-pill"><strong>B</strong><span>Si</span></div>
+            <div class="note-pill"><strong>C</strong><span>Do</span></div>
+            <div class="note-pill"><strong>D</strong><span>Re</span></div>
+            <div class="note-pill"><strong>E</strong><span>Mi</span></div>
+            <div class="note-pill"><strong>F</strong><span>Fa</span></div>
+            <div class="note-pill"><strong>G</strong><span>Sol</span></div>
+          </div>
+          <strong>Truco rápido:</strong> Empieza en <strong>A = La</strong> y sigue el abecedario en orden (A, B, C, D, E, F, G).<br />
+          • El símbolo <strong>#</strong> (sostenido) sube medio tono.<br />
+          • El símbolo <strong>b</strong> (bemol) baja medio tono.
+        </div>
+      </div>
+    </section>
+
+    <!-- PANEL METRÓNOMO -->
+    <section id="panel-metronome" class="panel">
+      <div class="card">
+        <div class="bpm-box">
+          <div id="bpmNumber" class="bpm-number">100</div>
+          <div id="bpmTempoName" class="bpm-label">BPM • Moderato (Ritmo medio)</div>
+        </div>
+
+        <div class="bpm-adjust">
+          <button class="btn btn-secondary" data-bpm="-5">-5</button>
+          <button class="btn btn-secondary" data-bpm="-1">-1</button>
+          <button class="btn btn-secondary" data-bpm="1">+1</button>
+          <button class="btn btn-secondary" data-bpm="5">+5</button>
+        </div>
+
+        <input id="bpmSlider" type="range" min="40" max="220" value="100" />
+
+        <div id="beatsVisual" class="beats-visual"></div>
+
+        <div class="row" style="margin-top: 10px;">
+          <button id="metroStartBtn" class="btn btn-primary" style="flex: 1; padding: 14px; font-size: 1rem;">
+            ▶ Iniciar Metrónomo
+          </button>
+          <button id="tapBtn" class="btn btn-secondary" style="padding: 14px 16px;">
+            👆 Tap
+          </button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row">
+          <label for="signatureSelect" style="font-size: 0.9rem; font-weight: 700;">Compás:</label>
+          <select id="signatureSelect">
+            <option value="4">4/4 — Estándar (Pop, Rock, Baladas)</option>
+            <option value="3">3/4 — Vals / Ranchera</option>
+            <option value="2">2/4 — Marcha / Ritmo rápido</option>
+            <option value="6">6/8 — Lento / Blues / Balada</option>
+          </select>
+        </div>
+        <p class="tuning-desc" style="margin-bottom: 0;">
+          El punto <strong>ámbar</strong> marca el tiempo 1 (el acento fuerte del compás). Usa el botón <strong>Tap</strong> tocando al ritmo de una canción para descubrir su velocidad.
+        </p>
+      </div>
+    </section>
+  </div>
+
+  <!-- NAVEGACIÓN INFERIOR -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-tab="tuner">🎸 Afinador</button>
+    <button class="nav-btn" data-tab="metronome">⏱️ Metrónomo</button>
+  </nav>
+
+  <script>
+    // ==========================================
+    // DATOS MUSICALES Y EDUCATIVOS
+    // ==========================================
+    const CHROMATIC_NOTES = [
+      { en: "C", es: "Do" },
+      { en: "C#", es: "Do#" },
+      { en: "D", es: "Re" },
+      { en: "D#", es: "Re#" },
+      { en: "E", es: "Mi" },
+      { en: "F", es: "Fa" },
+      { en: "F#", es: "Fa#" },
+      { en: "G", es: "Sol" },
+      { en: "G#", es: "Sol#" },
+      { en: "A", es: "La" },
+      { en: "A#", es: "La#" },
+      { en: "B", es: "Si" }
+    ];
+
+    const TUNINGS = {
+      standard: {
+        desc: "Afinación universal para aprender y tocar el 90% de canciones.",
+        strings: [
+          { num: 6, label: "6ª (Más gruesa)", note: "E", oct: 2, es: "Mi grave", freq: 82.41 },
+          { num: 5, label: "5ª cuerda", note: "A", oct: 2, es: "La", freq: 110.00 },
+          { num: 4, label: "4ª cuerda", note: "D", oct: 3, es: "Re", freq: 146.83 },
+          { num: 3, label: "3ª cuerda", note: "G", oct: 3, es: "Sol", freq: 196.00 },
+          { num: 2, label: "2ª cuerda", note: "B", oct: 3, es: "Si", freq: 246.94 },
+          { num: 1, label: "1ª (Más fina)", note: "E", oct: 4, es: "Mi aguda", freq: 329.63 }
+        ]
+      },
+      dropD: {
+        desc: "Igual que la estándar, pero bajas la 6ª cuerda de E (Mi) a D (Re). Muy usada en rock.",
+        strings: [
+          { num: 6, label: "6ª (Más gruesa)", note: "D", oct: 2, es: "Re grave", freq: 73.42 },
+          { num: 5, label: "5ª cuerda", note: "A", oct: 2, es: "La", freq: 110.00 },
+          { num: 4, label: "4ª cuerda", note: "D", oct: 3, es: "Re", freq: 146.83 },
+          { num: 3, label: "3ª cuerda", note: "G", oct: 3, es: "Sol", freq: 196.00 },
+          { num: 2, label: "2ª cuerda", note: "B", oct: 3, es: "Si", freq: 246.94 },
+          { num: 1, label: "1ª (Más fina)", note: "E", oct: 4, es: "Mi aguda", freq: 329.63 }
+        ]
+      },
+      halfDown: {
+        desc: "Todas las cuerdas bajan medio tono (b = bemol). Suena más cálido y suave al cantar.",
+        strings: [
+          { num: 6, label: "6ª (Más gruesa)", note: "Eb", oct: 2, es: "Mib grave", freq: 77.78 },
+          { num: 5, label: "5ª cuerda", note: "Ab", oct: 2, es: "Lab", freq: 103.83 },
+          { num: 4, label: "4ª cuerda", note: "Db", oct: 3, es: "Reb", freq: 138.59 },
+          { num: 3, label: "3ª cuerda", note: "Gb", oct: 3, es: "Solb", freq: 185.00 },
+          { num: 2, label: "2ª cuerda", note: "Bb", oct: 3, es: "Sib", freq: 233.08 },
+          { num: 1, label: "1ª (Más fina)", note: "Eb", oct: 4, es: "Mib aguda", freq: 311.13 }
+        ]
+      }
+    };
+
+    // ==========================================
+    // AUDIO CONTEXT COMPARTIDO
+    // ==========================================
+    let audioCtx = null;
+    function getAudioCtx() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AudioContextClass();
+      }
+      if (audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+      return audioCtx;
+    }
+
+    // Sintetizador tipo cuerda pulsada para tono de referencia
+    function playGuitarTone(freq) {
+      const ctx = getAudioCtx();
+      const now = ctx.currentTime;
+
+      const osc1 = ctx.createOscillator();
+      const osc2 = ctx.createOscillator();
+      const filter = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
+
+      osc1.type = "triangle";
+      osc1.frequency.setValueAtTime(freq, now);
+
+      osc2.type = "sawtooth";
+      osc2.frequency.setValueAtTime(freq, now);
+
+      filter.type = "lowpass";
+      filter.frequency.setValueAtTime(freq * 6, now);
+      filter.frequency.exponentialRampToValueAtTime(freq * 1.4, now + 1.4);
+
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.32, now + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 2.2);
+
+      osc1.connect(filter);
+      osc2.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+
+      osc1.start(now);
+      osc2.start(now);
+      osc1.stop(now + 2.3);
+      osc2.stop(now + 2.3);
+    }
+
+    // ==========================================
+    // NAVEGACIÓN DE PESTAÑAS
+    // ==========================================
+    document.querySelectorAll(".nav-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("panel-" + btn.dataset.tab).classList.add("active");
+      });
+    });
+
+    // ==========================================
+    // LÓGICA DEL AFINADOR
+    // ==========================================
+    let currentTuningKey = "standard";
+    let manualMode = false;
+    let selectedStringIdx = 0; // índice en el array strings (0 = 6ta cuerda)
+    let micActive = false;
+    let micStream = null;
+    let analyser = null;
+    let detectInterval = null;
+    let lastDetectionTime = 0;
+    let smoothedCents = 0;
+
+    const tuningSelect = document.getElementById("tuningSelect");
+    const tuningDesc = document.getElementById("tuningDesc");
+    const stringsGrid = document.getElementById("stringsGrid");
+    const micBtn = document.getElementById("micBtn");
+    const modeBtn = document.getElementById("modeBtn");
+
+    const tunerCard = document.getElementById("tunerCard");
+    const stringTag = document.getElementById("stringTag");
+    const noteLetter = document.getElementById("noteLetter");
+    const noteSpanish = document.getElementById("noteSpanish");
+    const noteEduTip = document.getElementById("noteEduTip");
+    const meterNeedle = document.getElementById("meterNeedle");
+    const tuneInstruction = document.getElementById("tuneInstruction");
+    const tuneSub = document.getElementById("tuneSub");
+
+    function renderStrings() {
+      const tuning = TUNINGS[currentTuningKey];
+      tuningDesc.textContent = tuning.desc;
+      stringsGrid.innerHTML = "";
+
+      tuning.strings.forEach((s, idx) => {
+        const btn = document.createElement("button");
+        btn.className = "string-btn" + (manualMode && idx === selectedStringIdx ? " selected" : "");
+        btn.innerHTML = `
+          <span class="s-num">${s.num}ª cuerda</span>
+          <span class="s-note">${s.note}</span>
+          <span class="s-es">${s.es.split(" ")[0]}</span>
+        `;
+        btn.addEventListener("click", () => {
+          playGuitarTone(s.freq);
+          selectedStringIdx = idx;
+          if (!manualMode && !micActive) {
+            showReferencePreview(s);
+          } else if (manualMode) {
+            renderStrings();
+            showReferencePreview(s);
+          }
+        });
+        stringsGrid.appendChild(btn);
+      });
+    }
+
+    function showReferencePreview(s) {
+      tunerCard.classList.remove("in-tune");
+      stringTag.textContent = `Tono guía • ${s.label}`;
+      noteLetter.textContent = s.note;
+      noteLetter.style.color = "var(--accent)";
+      noteSpanish.textContent = `(${s.es})`;
+      noteEduTip.textContent = `En cifrado americano: ${s.note} = ${s.es.split(" ")[0]}`;
+      meterNeedle.style.left = "50%";
+      meterNeedle.style.background = "var(--accent)";
+      tuneInstruction.textContent = micActive ? "Escuchando esa cuerda..." : "Sonando tono de referencia";
+      tuneInstruction.style.color = "var(--text)";
+      tuneSub.textContent = `Frecuencia objetivo: ${s.freq.toFixed(1)} Hz`;
+    }
+
+    tuningSelect.addEventListener("change", (e) => {
+      currentTuningKey = e.target.value;
+      renderStrings();
+    });
+
+    modeBtn.addEventListener("click", () => {
+      manualMode = !manualMode;
+      modeBtn.textContent = manualMode ? "Modo: Cuerda fija" : "Modo: Auto";
+      modeBtn.classList.toggle("active-toggle", manualMode);
+      renderStrings();
+      if (manualMode) {
+        showReferencePreview(TUNINGS[currentTuningKey].strings[selectedStringIdx]);
+      }
+    });
+
+    // Guía desplegable
+    document.getElementById("cheatToggle").addEventListener("click", () => {
+      const body = document.getElementById("cheatBody");
+      const arrow = document.getElementById("cheatArrow");
+      const isOpen = body.classList.toggle("open");
+      arrow.textContent = isOpen ? "▲" : "▼";
+    });
+
+    // Algoritmo YIN para detectar tono fundamental de guitarra
+    function detectPitchYIN(buf, sampleRate) {
+      let rms = 0;
+      for (let i = 0; i < buf.length; i++) rms += buf[i] * buf[i];
+      rms = Math.sqrt(rms / buf.length);
+      if (rms < 0.012) return null;
+
+      const W = 2048;
+      const minTau = Math.floor(sampleRate / 500); // ~500 Hz max
+      const maxTau = Math.min(2000, Math.ceil(sampleRate / 60)); // ~60 Hz min
+      const diff = new Float32Array(maxTau + 1);
+      const cmndf = new Float32Array(maxTau + 1);
+
+      for (let tau = 1; tau <= maxTau; tau++) {
+        let sum = 0;
+        for (let j = 0; j < W; j++) {
+          const d = buf[j] - buf[j + tau];
+          sum += d * d;
+        }
+        diff[tau] = sum;
+      }
+
+      cmndf[0] = 1;
+      let runningSum = 0;
+      for (let tau = 1; tau <= maxTau; tau++) {
+        runningSum += diff[tau];
+        cmndf[tau] = runningSum > 0 ? (diff[tau] * tau) / runningSum : 1;
+      }
+
+      let tauEstimate = -1;
+      for (let tau = minTau; tau < maxTau; tau++) {
+        if (cmndf[tau] < 0.15) {
+          while (tau + 1 < maxTau && cmndf[tau + 1] < cmndf[tau]) {
+            tau++;
+          }
+          tauEstimate = tau;
+          break;
+        }
+      }
+
+      if (tauEstimate === -1) {
+        let minVal = 1;
+        let minIdx = -1;
+        for (let tau = minTau; tau < maxTau; tau++) {
+          if (cmndf[tau] < minVal) {
+            minVal = cmndf[tau];
+            minIdx = tau;
+          }
+        }
+        if (minVal < 0.25) tauEstimate = minIdx;
+        else return null;
+      }
+
+      let betterTau = tauEstimate;
+      if (tauEstimate > 0 && tauEstimate < maxTau) {
+        const s0 = cmndf[tauEstimate - 1];
+        const s1 = cmndf[tauEstimate];
+        const s2 = cmndf[tauEstimate + 1];
+        const denom = 2 * (s0 - 2 * s1 + s2);
+        if (Math.abs(denom) > 1e-6) {
+          const shift = (s0 - s2) / denom;
+          if (Math.abs(shift) <= 1) betterTau += shift;
+        }
+      }
+
+      const freq = sampleRate / betterTau;
+      if (freq < 60 || freq > 500) return null;
+      return freq;
+    }
+
+    function freqToHeardNote(freq) {
+      const midi = Math.round(69 + 12 * Math.log2(freq / 440));
+      const note = CHROMATIC_NOTES[((midi % 12) + 12) % 12];
+      return note;
+    }
+
+    function updateTunerUI(freq) {
+      const strings = TUNINGS[currentTuningKey].strings;
+      let target;
+      let targetIdx;
+
+      if (manualMode) {
+        targetIdx = selectedStringIdx;
+        target = strings[targetIdx];
+      } else {
+        let minDiff = Infinity;
+        strings.forEach((s, idx) => {
+          const diffCents = Math.abs(1200 * Math.log2(freq / s.freq));
+          if (diffCents < minDiff) {
+            minDiff = diffCents;
+            target = s;
+            targetIdx = idx;
+          }
+        });
+      }
+
+      const cents = 1200 * Math.log2(freq / target.freq);
+      smoothedCents = smoothedCents * 0.45 + cents * 0.55;
+      const clamped = Math.max(-50, Math.min(50, smoothedCents));
+      const needlePct = 50 + (clamped / 50) * 45;
+
+      // Resaltar botón de cuerda correspondiente
+      document.querySelectorAll(".string-btn").forEach((btn, idx) => {
+        btn.classList.toggle("selected", idx === targetIdx);
+        btn.classList.toggle("tuned", idx === targetIdx && Math.abs(smoothedCents) <= 6);
+      });
+
+      stringTag.textContent = `${target.label} • Objetivo: ${target.note}`;
+      noteLetter.textContent = target.note;
+      noteSpanish.textContent = `(${target.es})`;
+      noteEduTip.textContent = `Cifrado americano: ${target.note} = ${target.es.split(" ")[0]}`;
+      meterNeedle.style.left = `${needlePct}%`;
+
+      const heard = freqToHeardNote(freq);
+
+      if (Math.abs(smoothedCents) <= 6) {
+        tunerCard.classList.add("in-tune");
+        noteLetter.style.color = "var(--green)";
+        meterNeedle.style.background = "var(--green)";
+        tuneInstruction.textContent = "✅ ¡Afinada perfecta!";
+        tuneInstruction.style.color = "var(--green)";
+      } else if (smoothedCents < -6) {
+        tunerCard.classList.remove("in-tune");
+        const close = Math.abs(smoothedCents) < 20;
+        noteLetter.style.color = close ? "var(--amber)" : "var(--text)";
+        meterNeedle.style.background = close ? "var(--amber)" : "var(--red)";
+        tuneInstruction.textContent = "⬇️ Está grave — Aprieta la clavija";
+        tuneInstruction.style.color = close ? "var(--amber)" : "#fca5a5";
+      } else {
+        tunerCard.classList.remove("in-tune");
+        const close = Math.abs(smoothedCents) < 20;
+        noteLetter.style.color = close ? "var(--amber)" : "var(--text)";
+        meterNeedle.style.background = close ? "var(--amber)" : "var(--red)";
+        tuneInstruction.textContent = "⬆️ Está aguda — Afloja la clavija";
+        tuneInstruction.style.color = close ? "var(--amber)" : "#fca5a5";
+      }
+
+      const offNoteText = Math.abs(cents) > 90
+        ? ` • Estás cerca de ${heard.en} (${heard.es})`
+        : "";
+      tuneSub.textContent = `${freq.toFixed(1)} Hz (${smoothedCents >= 0 ? "+" : ""}${Math.round(smoothedCents)} cents)${offNoteText}`;
+    }
+
+    async function toggleMic() {
+      if (micActive) {
+        stopMic();
+        return;
+      }
+
+      try {
+        const ctx = getAudioCtx();
+        try {
+          micStream = await navigator.mediaDevices.getUserMedia({
+            audio: {
+              echoCancellation: false,
+              noiseSuppression: false,
+              autoGainControl: false
+            }
+          });
+        } catch {
+          micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        }
+
+        const source = ctx.createMediaStreamSource(micStream);
+        analyser = ctx.createAnalyser();
+        analyser.fftSize = 4096;
+        source.connect(analyser);
+
+        const buf = new Float32Array(analyser.fftSize);
+        micActive = true;
+        micBtn.textContent = "⏹ Detener Mic";
+        micBtn.className = "btn btn-mic-on";
+        tuneInstruction.textContent = "Toca una cuerda de tu guitarra...";
+        tuneInstruction.style.color = "var(--text)";
+
+        detectInterval = setInterval(() => {
+          if (!micActive || !analyser) return;
+          analyser.getFloatTimeDomainData(buf);
+          const freq = detectPitchYIN(buf, ctx.sampleRate);
+          if (freq) {
+            lastDetectionTime = performance.now();
+            updateTunerUI(freq);
+          } else if (performance.now() - lastDetectionTime > 1500) {
+            tunerCard.classList.remove("in-tune");
+            meterNeedle.style.left = "50%";
+            meterNeedle.style.background = "var(--muted)";
+            tuneInstruction.textContent = "Toca una cuerda de tu guitarra...";
+            tuneInstruction.style.color = "var(--muted)";
+          }
+        }, 55);
+      } catch (err) {
+        alert("No se pudo acceder al micrófono. Asegúrate de abrir la app en HTTPS (por ejemplo, en Netlify) y dar permiso de micrófono.");
+      }
+    }
+
+    function stopMic() {
+      micActive = false;
+      clearInterval(detectInterval);
+      if (micStream) {
+        micStream.getTracks().forEach(t => t.stop());
+        micStream = null;
+      }
+      micBtn.textContent = "🎙️ Activar Mic";
+      micBtn.className = "btn btn-primary";
+      tunerCard.classList.remove("in-tune");
+      tuneInstruction.textContent = "Micrófono detenido";
+      tuneInstruction.style.color = "var(--muted)";
+    }
+
+    micBtn.addEventListener("click", toggleMic);
+    renderStrings();
+
+    // ==========================================
+    // LÓGICA DEL METRÓNOMO (Planificador exacto)
+    // ==========================================
+    let bpm = 100;
+    let beatsPerMeasure = 4;
+    let metroPlaying = false;
+    let currentBeat = 0;
+    let nextNoteTime = 0;
+    let metroTimerId = null;
+    let tapTimes = [];
+
+    const bpmNumber = document.getElementById("bpmNumber");
+    const bpmTempoName = document.getElementById("bpmTempoName");
+    const bpmSlider = document.getElementById("bpmSlider");
+    const beatsVisual = document.getElementById("beatsVisual");
+    const metroStartBtn = document.getElementById("metroStartBtn");
+    const signatureSelect = document.getElementById("signatureSelect");
+
+    function getTempoName(b) {
+      if (b < 60) return "Largo (Muy lento)";
+      if (b < 76) return "Adagio (Lento y expresivo)";
+      if (b < 108) return "Andante (Paso tranquilo)";
+      if (b < 120) return "Moderato (Ritmo medio)";
+      if (b < 156) return "Allegro (Alegre y rápido)";
+      return "Presto (Muy rápido)";
+    }
+
+    function setBpm(val) {
+      bpm = Math.max(40, Math.min(220, Math.round(val)));
+      bpmNumber.textContent = bpm;
+      bpmSlider.value = bpm;
+      bpmTempoName.textContent = `BPM • ${getTempoName(bpm)}`;
+    }
+
+    function renderBeatDots() {
+      beatsVisual.innerHTML = "";
+      for (let i = 0; i < beatsPerMeasure; i++) {
+        const dot = document.createElement("div");
+        dot.className = "beat-dot";
+        beatsVisual.appendChild(dot);
+      }
+    }
+
+    function highlightBeat(beatIndex) {
+      const dots = beatsVisual.querySelectorAll(".beat-dot");
+      dots.forEach((d, idx) => {
+        d.classList.remove("active-1", "active-n");
+        if (idx === beatIndex) {
+          d.classList.add(beatIndex === 0 ? "active-1" : "active-n");
+        }
+      });
+    }
+
+    function scheduleBeat(beatNum, time) {
+      const ctx = getAudioCtx();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(beatNum === 0 ? 1050 : 720, time);
+
+      gain.gain.setValueAtTime(beatNum === 0 ? 0.55 : 0.35, time);
+      gain.gain.exponentialRampToValueAtTime(0.001, time + 0.045);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+
+      osc.start(time);
+      osc.stop(time + 0.05);
+
+      const delayMs = Math.max(0, (time - ctx.currentTime) * 1000);
+      setTimeout(() => {
+        if (metroPlaying) highlightBeat(beatNum);
+      }, delayMs);
+    }
+
+    function metroScheduler() {
+      const ctx = getAudioCtx();
+      while (nextNoteTime < ctx.currentTime + 0.1) {
+        scheduleBeat(currentBeat, nextNoteTime);
+        const secondsPerBeat = 60.0 / bpm;
+        nextNoteTime += secondsPerBeat;
+        currentBeat = (currentBeat + 1) % beatsPerMeasure;
+      }
+    }
+
+    function toggleMetronome() {
+      const ctx = getAudioCtx();
+      if (metroPlaying) {
+        metroPlaying = false;
+        clearInterval(metroTimerId);
+        metroStartBtn.textContent = "▶ Iniciar Metrónomo";
+        metroStartBtn.className = "btn btn-primary";
+        highlightBeat(-1);
+      } else {
+        metroPlaying = true;
+        currentBeat = 0;
+        nextNoteTime = ctx.currentTime + 0.05;
+        metroTimerId = setInterval(metroScheduler, 25);
+        metroStartBtn.textContent = "⏹ Detener Metrónomo";
+        metroStartBtn.className = "btn btn-mic-on";
+      }
+    }
+
+    document.querySelectorAll("[data-bpm]").forEach(btn => {
+      btn.addEventListener("click", () => setBpm(bpm + Number(btn.dataset.bpm)));
+    });
+
+    bpmSlider.addEventListener("input", (e) => setBpm(e.target.value));
+    metroStartBtn.addEventListener("click", toggleMetronome);
+
+    signatureSelect.addEventListener("change", (e) => {
+      beatsPerMeasure = Number(e.target.value);
+      currentBeat = 0;
+      renderBeatDots();
+    });
+
+    document.getElementById("tapBtn").addEventListener("click", () => {
+      const now = performance.now();
+      if (tapTimes.length > 0 && now - tapTimes[tapTimes.length - 1] > 2000) {
+        tapTimes = [];
+      }
+      tapTimes.push(now);
+      if (tapTimes.length > 5) tapTimes.shift();
+      if (tapTimes.length >= 2) {
+        let sum = 0;
+        for (let i = 1; i < tapTimes.length; i++) {
+          sum += tapTimes[i] - tapTimes[i - 1];
+        }
+        const avgMs = sum / (tapTimes.length - 1);
+        setBpm(60000 / avgMs);
+      }
+    });
+
+    setBpm(100);
+    renderBeatDots();
+  if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+</script>
+</body>
+</html>
